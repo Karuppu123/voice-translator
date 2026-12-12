@@ -289,6 +289,77 @@
       outputBox.value = "";
       statusEl.textContent = "Cleared!";
     }
+        async function toggleMic() {
+      if (!isRecording) {
+        try {
+          activeStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+              channelCount: 1,
+              sampleRate: 16000
+            }
+          });
+          mediaRecorder = new MediaRecorder(activeStream);
+          audioChunks = [];
+
+          mediaRecorder.ondataavailable = function(e) {
+            if (e.data.size > 0) {
+              audioChunks.push(e.data);
+            }
+          };
+
+          mediaRecorder.onstop = async function() {
+            if (activeStream) {
+              activeStream.getTracks().forEach(function(t) { t.stop(); });
+              activeStream = null;
+            }
+            statusEl.textContent = "Listening complete. Transcribing...";
+            var audioBlob = new Blob(audioChunks, { type: "audio/webm" });
+            var formData = new FormData();
+            formData.append("audio", audioBlob, "recording.webm");
+            formData.append("language", spokenLangEl.value);
+
+            try {
+              var res = await fetch("/api/translate-voice", {
+                method: "POST",
+                body: formData
+              });
+              var data = await res.json();
+              if (data.error) {
+                statusEl.textContent = "Error: " + data.error;
+              } else {
+                spokenBox.value = data.text;
+                statusEl.textContent = "Ready! Tap Convert below.";
+              }
+            } catch (err) {
+              statusEl.textContent = "Network error";
+            }
+          };
+
+          mediaRecorder.start();
+          isRecording = true;
+          micBtn.classList.add("recording");
+          micBtn.innerHTML = "Stop";
+          statusEl.textContent = "Speak clearly now...";
+        } catch (err) {
+          statusEl.textContent = "Microphone permission denied";
+        }
+      } else {
+        // Wait 300ms before stopping so the last word is not cut off
+        statusEl.textContent = "Finishing...";
+        setTimeout(function() {
+          if (mediaRecorder && mediaRecorder.state !== "inactive") {
+            mediaRecorder.stop();
+          }
+          isRecording = false;
+          micBtn.classList.remove("recording");
+          micBtn.innerHTML = "Tap to<br>Speak";
+        }, 300);
+      }
+    }
+
   </script>
 </body>
 </html>
