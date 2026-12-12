@@ -1,6 +1,4 @@
-voice-translator/
-├── app.py
-├── requirements.txt
-├── Procfile
-└── templates/
-    └── index.html
+flask
+requests
+google-genai
+gunicorn
