@@ -53,26 +53,24 @@ def translate_voice():
         return jsonify({"error": "Missing GROQ_API_KEY or GEMINI_API_KEY in Render Environment"}), 500
 
     audio_file = request.files["audio"]
-    target_lang = request.form.get("target_lang", "English")
-    polish = request.form.get("polish", "true") == "true"
-
     temp_path = None
+
     try:
         with tempfile.NamedTemporaryFile(delete=False, suffix=".webm") as tmp:
             audio_file.save(tmp.name)
             temp_path = tmp.name
 
         file_size = os.path.getsize(temp_path)
-        logger.info(f"Saved audio file ({file_size} bytes), target_lang={target_lang}")
+        logger.info(f"Saved audio file ({file_size} bytes)")
 
         if file_size == 0:
             logger.error("Uploaded audio file is 0 bytes")
             return jsonify({"error": "Recorded audio was empty (0 bytes). Try speaking longer."}), 400
 
+        # 1. Groq Whisper /translations always converts ANY spoken language directly to English
         sub = "api"
         domain = "groq" + ".com"
-        endpoint = "translations" if target_lang.lower() == "english" else "transcriptions"
-        url = f"https://{sub}.{domain}/openai/v1/audio/{endpoint}"
+        url = f"https://{sub}.{domain}/openai/v1/audio/translations"
         logger.info(f"Sending audio to: {url}")
 
         headers = {"Authorization": f"Bearer {GROQ_API_KEY}"}
@@ -85,29 +83,29 @@ def translate_voice():
             logger.error(f"Groq API failed [{resp.status_code}]: {resp.text}")
             return jsonify({"error": f"Groq API error ({resp.status_code}): {resp.text}"}), 500
 
-        raw_text = resp.json().get("text", "").strip()
-        logger.info(f"Groq raw transcription: {raw_text!r}")
+        raw_english = resp.json().get("text", "").strip()
+        logger.info(f"Raw English translation: {raw_english!r}")
 
-        if not raw_text:
+        if not raw_english:
             return jsonify({"text": "", "raw_text": ""})
 
-        if target_lang.lower() != "english" or polish:
-            logger.info(f"Polishing/translating with Gemini Flash into {target_lang}")
-            prompt = (
-                f"Translate and clean up the following spoken transcription into natural, "
-                f"grammatically correct {target_lang}. Fix filler words and punctuation, "
-                f"and return ONLY the final translated text without quotes or explanations:\n\n{raw_text}"
-            )
-            gemini_resp = gemini_client.models.generate_content(
-                model="gemini-2.5-flash",
-                contents=prompt
-            )
-            final_text = gemini_resp.text.strip()
-        else:
-            final_text = raw_text
+        # 2. Gemini Flash rewrites into clean, grammatically proper English
+        prompt = (
+            "You are an expert English editor. Convert the following translated speech "
+            "into clear, natural, grammatically correct English following standard grammar, "
+            "tense, article, and punctuation rules. Remove filler words (um, uh, like) and "
+            "preserve the exact original meaning. Return ONLY the polished English text "
+            "with no quotes, labels, or explanations:\n\n"
+            f"{raw_english}"
+        )
+        gemini_resp = gemini_client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt
+        )
+        final_english = gemini_resp.text.strip()
+        logger.info(f"Polished English output: {final_english!r}")
 
-        logger.info(f"Final output: {final_text!r}")
-        return jsonify({"text": final_text, "raw_text": raw_text})
+        return jsonify({"text": final_english, "raw_text": raw_english})
 
     except Exception as e:
         full_trace = traceback.format_exc()
