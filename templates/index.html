@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Voice to Text Translator</title>
+  <meta name="theme-color" content="#5b5ce6" />
+  <link rel="manifest" href="/static/manifest.json" />
+  <title>Voice to Proper English</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -23,17 +25,10 @@
       text-align: center;
     }
     h2 { margin-top: 0; color: #1e1e2f; }
-    select, button {
-      width: 100%;
-      padding: 12px;
-      border-radius: 12px;
-      font-size: 16px;
-      margin-bottom: 14px;
-    }
-    select { border: 1px solid #d0d5dd; background: #fff; }
+    .subtitle { font-size: 14px; color: #555; margin-bottom: 18px; }
     .mic-btn {
-      width: 90px;
-      height: 90px;
+      width: 96px;
+      height: 96px;
       border-radius: 50%;
       border: none;
       background: #5b5ce6;
@@ -53,7 +48,7 @@
     }
     textarea {
       width: 100%;
-      height: 150px;
+      height: 160px;
       border-radius: 12px;
       border: 1px solid #d0d5dd;
       padding: 12px;
@@ -61,40 +56,39 @@
       box-sizing: border-box;
       resize: vertical;
     }
-    .copy-btn {
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 16px;
       background: #1e1e2f;
       color: white;
       border: none;
       margin-top: 12px;
       cursor: pointer;
     }
-    .status { font-size: 14px; color: #666; min-height: 20px; }
+    .btn-logs { background: #667085; }
+    .status { font-size: 14px; color: #666; min-height: 20px; margin-bottom: 10px; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h2>Voice Translator</h2>
-    <p style="font-size:14px;color:#555;">Speak in Tamil, Hindi, Telugu, or any language</p>
-
-    <select id="targetLang">
-      <option value="English" selected>Translate to: English</option>
-      <option value="Tamil">Translate to: Tamil</option>
-      <option value="Hindi">Translate to: Hindi</option>
-      <option value="Malayalam">Translate to: Malayalam</option>
-      <option value="Telugu">Translate to: Telugu</option>
-      <option value="Kannada">Translate to: Kannada</option>
-    </select>
+    <h2>Voice to Proper English</h2>
+    <p class="subtitle">Speak in Tamil, Hindi, Telugu, or any language — get grammatically correct English</p>
 
     <button id="micBtn" class="mic-btn">Tap to<br>Speak</button>
     <div id="status" class="status">Ready</div>
 
-    <textarea id="output" placeholder="Your translated text will appear here..."></textarea>
-        <button class="copy-btn" onclick="copyText()">Copy Text</button>
-    <button class="copy-btn" style="background:#555;" onclick="window.open('/logs', '_blank')">View Logs</button>
-    
+    <textarea id="output" placeholder="Proper English text will appear here..."></textarea>
+    <button class="btn" onclick="copyText()">Copy English Text</button>
+    <button class="btn btn-logs" onclick="window.open('/logs', '_blank')">View Logs</button>
   </div>
 
   <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(console.error);
+    }
+
     let mediaRecorder;
     let audioChunks = [];
     let isRecording = false;
@@ -115,11 +109,10 @@
           };
 
           mediaRecorder.onstop = async () => {
-            statusEl.textContent = "Translating...";
+            statusEl.textContent = "Translating & fixing grammar...";
             const audioBlob = new Blob(audioChunks, { type: "audio/webm" });
             const formData = new FormData();
             formData.append("audio", audioBlob, "recording.webm");
-            formData.append("target_lang", document.getElementById("targetLang").value);
 
             try {
               const res = await fetch("/api/translate-voice", {
@@ -142,9 +135,9 @@
           isRecording = true;
           micBtn.classList.add("recording");
           micBtn.innerHTML = "Stop";
-          statusEl.textContent = "Listening... Speak now";
+          statusEl.textContent = "Listening... Speak in any language";
         } catch (err) {
-          statusEl.textContent = "Microphone permission denied (HTTPS required on mobile)";
+          statusEl.textContent = "Microphone permission denied";
         }
       } else {
         mediaRecorder.stop();
