@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#5b5ce6" />
   <link rel="manifest" href="/static/manifest.json" />
-  <title>VoiceFlow — Speak & Polish</title>
+  <title>VoiceFlow — Speak &amp; Polish</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -116,8 +116,7 @@
 <body>
   <div class="card">
     <div class="brand">
-      <!-- Superflow-style 3-wave icon -->
-      <svg width="36" height="36" viewBox="0 0 100 100" xmlns="http://w3.org">
+      <svg width="36" height="36" viewBox="0 0 100 100">
         <circle cx="50" cy="50" r="48" fill="#5b5ce6"/>
         <ellipse cx="31" cy="50" rx="6.5" ry="12" fill="white"/>
         <ellipse cx="47" cy="50" rx="8.5" ry="19" fill="white"/>
@@ -138,15 +137,15 @@
       <option value="zh">Speaking: Chinese (中文)</option>
     </select>
 
-    <button id="micBtn" class="mic-btn">Tap to<br>Speak</button>
+    <button id="micBtn" class="mic-btn" onclick="toggleMic()">Tap to<br>Speak</button>
     <div id="status" class="status">Ready</div>
 
-    <div class="section-label">First Box </div>
+    <div class="section-label">1. First Box (Spoken / Tamil Text)</div>
     <textarea id="spokenBox" placeholder="Speak or type Tamil / English here..."></textarea>
 
     <hr />
 
-    <div class="section-label">Second Box </div>
+    <div class="section-label">2. Second Box Language</div>
     <select id="targetLang">
       <option value="English" selected>Convert to: Proper English (Grammar)</option>
       <option value="Tamil">Convert to: Tamil (தமிழ்)</option>
@@ -169,54 +168,56 @@
 
   <script>
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(console.error);
+      navigator.serviceWorker.register("/sw.js").catch(function(e) {});
     }
 
-    let mediaRecorder;
-    let audioChunks = [];
-    let isRecording = false;
-    let activeStream = null;
+    var mediaRecorder = null;
+    var audioChunks = [];
+    var isRecording = false;
+    var activeStream = null;
 
-    const micBtn = document.getElementById("micBtn");
-    const statusEl = document.getElementById("status");
-    const spokenBox = document.getElementById("spokenBox");
-    const outputBox = document.getElementById("outputBox");
-    const spokenLangEl = document.getElementById("spokenLang");
-    const targetLangEl = document.getElementById("targetLang");
+    var micBtn = document.getElementById("micBtn");
+    var statusEl = document.getElementById("status");
+    var spokenBox = document.getElementById("spokenBox");
+    var outputBox = document.getElementById("outputBox");
+    var spokenLangEl = document.getElementById("spokenLang");
+    var targetLangEl = document.getElementById("targetLang");
 
-    micBtn.onclick = async () => {
+    async function toggleMic() {
       if (!isRecording) {
         try {
           activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           mediaRecorder = new MediaRecorder(activeStream);
           audioChunks = [];
 
-          mediaRecorder.ondataavailable = (e) => {
-            if (e.data.size > 0) audioChunks.push(e.data);
+          mediaRecorder.ondataavailable = function(e) {
+            if (e.data.size > 0) {
+              audioChunks.push(e.data);
+            }
           };
 
-          mediaRecorder.onstop = async () => {
+          mediaRecorder.onstop = async function() {
             if (activeStream) {
-              activeStream.getTracks().forEach(track => track.stop());
+              activeStream.getTracks().forEach(function(t) { t.stop(); });
               activeStream = null;
             }
             statusEl.textContent = "Listening complete. Transcribing...";
-            const audioBlob = new Blob(audioChunks, { type: "audio/webm" });
-            const formData = new FormData();
+            var audioBlob = new Blob(audioChunks, { type: "audio/webm" });
+            var formData = new FormData();
             formData.append("audio", audioBlob, "recording.webm");
             formData.append("language", spokenLangEl.value);
 
             try {
-              const res = await fetch("/api/translate-voice", {
+              var res = await fetch("/api/translate-voice", {
                 method: "POST",
                 body: formData
               });
-              const data = await res.json();
+              var data = await res.json();
               if (data.error) {
                 statusEl.textContent = "Error: " + data.error;
               } else {
                 spokenBox.value = data.text;
-                statusEl.textContent = "Ready! Tap 'Convert ↓' below.";
+                statusEl.textContent = "Ready! Tap Convert below.";
               }
             } catch (err) {
               statusEl.textContent = "Network error";
@@ -237,28 +238,28 @@
         micBtn.classList.remove("recording");
         micBtn.innerHTML = "Tap to<br>Speak";
       }
-    };
+    }
 
     async function convertDown() {
-      const rawText = spokenBox.value.trim();
-      const targetLang = targetLangEl.value;
+      var rawText = spokenBox.value.trim();
+      var targetLang = targetLangEl.value;
       if (!rawText) {
         statusEl.textContent = "First box is empty! Speak or type first.";
         return;
       }
-      statusEl.textContent = `Polishing to ${targetLang}...`;
+      statusEl.textContent = "Polishing to " + targetLang + "...";
       try {
-        const res = await fetch("/api/fix-text", {
+        var res = await fetch("/api/fix-text", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: rawText, target_lang: targetLang })
         });
-        const data = await res.json();
+        var data = await res.json();
         if (data.error) {
           statusEl.textContent = "Error: " + data.error;
         } else {
           outputBox.value = data.text;
-          statusEl.textContent = `Converted ↓ to ${targetLang}!`;
+          statusEl.textContent = "Converted to " + targetLang + "!";
         }
       } catch (err) {
         statusEl.textContent = "Network error";
@@ -266,24 +267,24 @@
     }
 
     async function convertUpToTamil() {
-      const englishText = outputBox.value.trim();
+      var englishText = outputBox.value.trim();
       if (!englishText) {
         statusEl.textContent = "Second box is empty! Type English in Box 2 first.";
         return;
       }
-      statusEl.textContent = "Translating English → Tamil ↑...";
+      statusEl.textContent = "Translating English to Tamil...";
       try {
-        const res = await fetch("/api/fix-text", {
+        var res = await fetch("/api/fix-text", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: englishText, target_lang: "Tamil" })
         });
-        const data = await res.json();
+        var data = await res.json();
         if (data.error) {
           statusEl.textContent = "Error: " + data.error;
         } else {
           spokenBox.value = data.text;
-          statusEl.textContent = "Converted English → Tamil ↑ in Box 1!";
+          statusEl.textContent = "Converted English to Tamil in Box 1!";
         }
       } catch (err) {
         statusEl.textContent = "Network error";
@@ -300,10 +301,28 @@
       statusEl.textContent = "Copied!";
     }
 
-    async function shareText() {
-      const text = outputBox.value.trim();
+        function shareText() {
+      var text = outputBox.value.trim();
       if (!text) {
         statusEl.textContent = "Nothing to share!";
         return;
       }
-      
+      if (navigator.share) {
+        navigator.share({ text: text }).then(function() {
+          statusEl.textContent = "Shared!";
+        }).catch(function() {});
+      } else {
+        statusEl.textContent = "Use Copy button to share";
+      }
+    }
+
+    function clearAll() {
+      spokenBox.value = "";
+      outputBox.value = "";
+      statusEl.textContent = "Cleared!";
+    }
+  </script>
+</body>
+</html>
+
+    
