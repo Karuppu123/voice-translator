@@ -80,23 +80,21 @@
     .btn-row {
       display: flex;
       gap: 10px;
-      margin-top: 12px;
+      margin-top: 10px;
     }
     .btn {
       width: 100%;
       padding: 12px;
       border-radius: 12px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
       background: #1e1e2f;
       color: white;
       border: none;
       cursor: pointer;
     }
-    .btn-convert {
-      background: #5b5ce6;
-      margin-top: 4px;
-    }
+    .btn-down { background: #5b5ce6; }
+    .btn-up { background: #0f766e; }
     .btn-clear { background: #e63946; }
     .status { font-size: 14px; color: #5b5ce6; font-weight: 500; min-height: 20px; margin: 8px 0; }
     hr { border: 0; border-top: 1px solid #eee; margin: 14px 0; }
@@ -105,40 +103,45 @@
 <body>
   <div class="card">
     <h2>Voice Translator</h2>
-    <p class="subtitle">1. Speak in your language &nbsp;→&nbsp; 2. Convert to Proper English </p>
+    <p class="subtitle">Two-way translation between Tamil, Proper English, and Chinese</p>
 
     <!-- Input Language Selector for Box 1 -->
     <select id="spokenLang">
       <option value="ta" selected>Speaking: Tamil (தமிழ்)</option>
+      <option value="en">Speaking: English</option>
       <option value="auto">Speaking: Auto-Detect Any Language</option>
       <option value="hi">Speaking: Hindi (हिन्दी)</option>
       <option value="te">Speaking: Telugu (తెలుగు)</option>
       <option value="ml">Speaking: Malayalam (മലയാളം)</option>
       <option value="kn">Speaking: Kannada (ಕನ್ನಡ)</option>
       <option value="zh">Speaking: Chinese (中文)</option>
-      <option value="en">Speaking: English</option>
     </select>
 
     <button id="micBtn" class="mic-btn">Tap to<br>Speak</button>
     <div id="status" class="status">Ready</div>
 
     <!-- Box 1: Spoken / Native Text -->
-    <div class="section-label">1. Spoken Text (Native Language):</div>
-    <textarea id="spokenBox" placeholder="Your spoken words will appear here in native script..."></textarea>
+    <div class="section-label">1. First Box (Tamil / Spoken Text):</div>
+    <textarea id="spokenBox" placeholder="Speak or type Tamil / English here..."></textarea>
 
     <hr />
 
     <!-- Output Language Selector for Box 2 -->
-    <div class="section-label">2. Select Output Language:</div>
+    <div class="section-label">2. Second Box Language:</div>
     <select id="targetLang">
-      <option value="English" selected>Convert to: Proper English (Grammar)</option>
-      <option value="Chinese">Convert to: Chinese (简体中文)</option>
+      <option value="English" selected>Language: Proper English (Grammar)</option>
+      <option value="Tamil">Language: Tamil (தமிழ்)</option>
+      <option value="Chinese">Language: Chinese (简体中文)</option>
     </select>
 
-    <button class="btn btn-convert" onclick="convertText()">Convert Text ↓</button>
+    <!-- Two Convert Buttons: Down (Box 1 -> Box 2) and Up (Box 2 -> Box 1) -->
+    <div class="btn-row">
+      <button class="btn btn-down" onclick="convertDown()">Convert ↓ (To Box 2)</button>
+      <button class="btn btn-up" onclick="convertUpToTamil()">English → Tamil ↑</button>
+    </div>
 
     <!-- Box 2: Converted Output -->
-    <textarea id="outputBox" style="margin-top:10px;" placeholder="Converted English"></textarea>
+    <textarea id="outputBox" style="margin-top:10px;" placeholder="Converted text appears here (or type English here and tap ↑ to get Tamil in Box 1)..."></textarea>
 
     <div class="btn-row">
       <button class="btn" onclick="copyText()">Copy Text</button>
@@ -195,7 +198,7 @@
                 statusEl.textContent = "Error: " + data.error;
               } else {
                 spokenBox.value = data.text;
-                statusEl.textContent = "Text ready! Select English or Chinese and tap 'Convert Text'.";
+                statusEl.textContent = "Text ready! Tap 'Convert ↓' below.";
               }
             } catch (err) {
               statusEl.textContent = "Network error";
@@ -218,14 +221,15 @@
       }
     };
 
-    async function convertText() {
+    // Down Arrow: Box 1 -> Box 2 (using selected dropdown language: Proper English, Tamil, or Chinese)
+    async function convertDown() {
       const rawText = spokenBox.value.trim();
       const targetLang = targetLangEl.value;
       if (!rawText) {
         statusEl.textContent = "First box is empty! Speak or type first.";
         return;
       }
-      statusEl.textContent = `Converting to ${targetLang}...`;
+      statusEl.textContent = `Converting ↓ to ${targetLang}...`;
       try {
         const res = await fetch("/api/fix-text", {
           method: "POST",
@@ -237,7 +241,33 @@
           statusEl.textContent = "Error: " + data.error;
         } else {
           outputBox.value = data.text;
-          statusEl.textContent = `Converted to ${targetLang}!`;
+          statusEl.textContent = `Converted ↓ to ${targetLang}!`;
+        }
+      } catch (err) {
+        statusEl.textContent = "Network error";
+      }
+    }
+
+    // Up Arrow: Box 2 (English) -> Box 1 (Tamil)
+    async function convertUpToTamil() {
+      const englishText = outputBox.value.trim();
+      if (!englishText) {
+        statusEl.textContent = "Second box is empty! Type or paste English in Box 2 first.";
+        return;
+      }
+      statusEl.textContent = "Converting English → Tamil ↑...";
+      try {
+        const res = await fetch("/api/fix-text", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: englishText, target_lang: "Tamil" })
+        });
+        const data = await res.json();
+        if (data.error) {
+          statusEl.textContent = "Error: " + data.error;
+        } else {
+          spokenBox.value = data.text;
+          statusEl.textContent = "Converted English → Tamil ↑ in Box 1!";
         }
       } catch (err) {
         statusEl.textContent = "Network error";
