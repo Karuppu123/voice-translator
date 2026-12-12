@@ -74,14 +74,15 @@
       width: 100%;
       padding: 12px;
       border-radius: 12px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
       background: #1e1e2f;
       color: white;
       border: none;
       cursor: pointer;
     }
-    .btn-primary { background: #5b5ce6; margin-top: 8px; }
+    .btn-paste { background: #0f766e; }
+    .btn-primary { background: #5b5ce6; }
     .btn-clear { background: #e63946; }
     .btn-logs { background: #667085; margin-top: 10px; }
     .status { font-size: 14px; color: #5b5ce6; font-weight: 500; min-height: 20px; margin: 10px 0; }
@@ -91,17 +92,21 @@
 <body>
   <div class="card">
     <h2>Voice & Text to Proper English</h2>
-    <p class="subtitle">Speak any language OR type rough English to get grammatically correct English</p>
+    <p class="subtitle">Speak any language OR paste/type rough English to get grammatically correct English</p>
 
     <!-- Option 1: Voice Input -->
     <button id="micBtn" class="mic-btn">Tap to<br>Speak</button>
 
     <hr />
 
-    <!-- Option 2: Typed Text Input -->
-    <div class="section-label">Or Type / Paste Rough English:</div>
-    <textarea id="rawInput" placeholder="Example: yesterday i go to office late because rain coming..."></textarea>
-    <button class="btn btn-primary" onclick="fixTypedText()">Convert to Proper English</button>
+    <!-- Option 2: Paste or Type Rough English -->
+    <div class="section-label">Or Paste / Type Rough English:</div>
+    <textarea id="rawInput" placeholder="Tap 'Paste Text' or type rough English here..."></textarea>
+
+    <div class="btn-row">
+      <button class="btn btn-paste" onclick="pasteAndConvert()">Paste Text</button>
+      <button class="btn btn-primary" onclick="fixTypedText()">Convert Proper English</button>
+    </div>
 
     <div id="status" class="status">Ready</div>
 
@@ -181,10 +186,24 @@
       }
     };
 
+    async function pasteAndConvert() {
+      try {
+        const clipText = await navigator.clipboard.readText();
+        if (!clipText || !clipText.trim()) {
+          statusEl.textContent = "Clipboard is empty!";
+          return;
+        }
+        rawInputEl.value = clipText.trim();
+        await fixTypedText();
+      } catch (err) {
+        statusEl.textContent = "Allow clipboard permission or paste manually into the box.";
+      }
+    }
+
     async function fixTypedText() {
       const text = rawInputEl.value.trim();
       if (!text) {
-        statusEl.textContent = "Please enter some text first!";
+        statusEl.textContent = "Please enter or paste some text first!";
         return;
       }
       statusEl.textContent = "Fixing English grammar...";
