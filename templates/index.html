@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#5b5ce6" />
   <link rel="manifest" href="/static/manifest.json" />
-  <title>Voice & Text to Proper English</title>
+  <title>Voice to Proper English</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -25,7 +25,7 @@
       text-align: center;
     }
     h2 { margin-top: 0; color: #1e1e2f; }
-    .subtitle { font-size: 14px; color: #555; margin-bottom: 16px; }
+    .subtitle { font-size: 14px; color: #555; margin-bottom: 18px; }
     .section-label {
       text-align: left;
       font-size: 13px;
@@ -34,16 +34,16 @@
       margin: 12px 0 6px;
     }
     .mic-btn {
-      width: 88px;
-      height: 88px;
+      width: 96px;
+      height: 96px;
       border-radius: 50%;
       border: none;
       background: #5b5ce6;
       color: white;
-      font-size: 15px;
+      font-size: 16px;
       font-weight: bold;
       cursor: pointer;
-      margin: 6px auto 12px;
+      margin: 10px auto 16px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -55,68 +55,51 @@
     }
     textarea {
       width: 100%;
+      height: 165px;
       border-radius: 12px;
       border: 1px solid #d0d5dd;
       padding: 12px;
-      font-size: 15px;
+      font-size: 16px;
       box-sizing: border-box;
       resize: vertical;
       font-family: inherit;
+      background: #fafbff;
     }
-    #rawInput { height: 95px; }
-    #output { height: 135px; background: #fafbff; }
     .btn-row {
       display: flex;
       gap: 10px;
-      margin-top: 10px;
+      margin-top: 12px;
     }
     .btn {
       width: 100%;
       padding: 12px;
       border-radius: 12px;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 600;
       background: #1e1e2f;
       color: white;
       border: none;
       cursor: pointer;
     }
-    .btn-paste { background: #0f766e; }
-    .btn-primary { background: #5b5ce6; }
     .btn-clear { background: #e63946; }
     .btn-logs { background: #667085; margin-top: 10px; }
-    .status { font-size: 14px; color: #5b5ce6; font-weight: 500; min-height: 20px; margin: 10px 0; }
-    hr { border: 0; border-top: 1px solid #eee; margin: 16px 0; }
+    .status { font-size: 14px; color: #5b5ce6; font-weight: 500; min-height: 20px; margin-bottom: 10px; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h2>Voice & Text to Proper English</h2>
-    <p class="subtitle">Speak any language OR paste/type rough English to get grammatically correct English</p>
+    <h2>Voice to Proper English</h2>
+    <p class="subtitle">Speak in Tamil, Hindi, Telugu, or any language — get grammatically correct English</p>
 
-    <!-- Option 1: Voice Input -->
     <button id="micBtn" class="mic-btn">Tap to<br>Speak</button>
-
-    <hr />
-
-    <!-- Option 2: Paste or Type Rough English -->
-    <div class="section-label">Or Paste / Type Rough English:</div>
-    <textarea id="rawInput" placeholder="Tap 'Paste Text' or type rough English here..."></textarea>
-
-    <div class="btn-row">
-      <button class="btn btn-paste" onclick="pasteAndConvert()">Paste Text</button>
-      <button class="btn btn-primary" onclick="fixTypedText()">Convert Proper English</button>
-    </div>
-
     <div id="status" class="status">Ready</div>
 
-    <!-- Final Polished Output Box -->
     <div class="section-label">Proper English Output:</div>
     <textarea id="output" placeholder="Grammatically proper English will appear here..."></textarea>
 
     <div class="btn-row">
       <button class="btn" onclick="copyText()">Copy Text</button>
-      <button class="btn btn-clear" onclick="clearAll()">Clear All</button>
+      <button class="btn btn-clear" onclick="clearText()">Clear Text</button>
     </div>
     <button class="btn btn-logs" onclick="window.open('/logs', '_blank')">View Logs</button>
   </div>
@@ -132,7 +115,6 @@
 
     const micBtn = document.getElementById("micBtn");
     const statusEl = document.getElementById("status");
-    const rawInputEl = document.getElementById("rawInput");
     const outputEl = document.getElementById("output");
 
     micBtn.onclick = async () => {
@@ -161,7 +143,6 @@
               if (data.error) {
                 statusEl.textContent = "Error: " + data.error;
               } else {
-                rawInputEl.value = data.raw_text || "";
                 outputEl.value = data.text;
                 statusEl.textContent = "Done!";
               }
@@ -186,45 +167,6 @@
       }
     };
 
-    async function pasteAndConvert() {
-      try {
-        const clipText = await navigator.clipboard.readText();
-        if (!clipText || !clipText.trim()) {
-          statusEl.textContent = "Clipboard is empty!";
-          return;
-        }
-        rawInputEl.value = clipText.trim();
-        await fixTypedText();
-      } catch (err) {
-        statusEl.textContent = "Allow clipboard permission or paste manually into the box.";
-      }
-    }
-
-    async function fixTypedText() {
-      const text = rawInputEl.value.trim();
-      if (!text) {
-        statusEl.textContent = "Please enter or paste some text first!";
-        return;
-      }
-      statusEl.textContent = "Fixing English grammar...";
-      try {
-        const res = await fetch("/api/fix-text", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text })
-        });
-        const data = await res.json();
-        if (data.error) {
-          statusEl.textContent = "Error: " + data.error;
-        } else {
-          outputEl.value = data.text;
-          statusEl.textContent = "Done!";
-        }
-      } catch (err) {
-        statusEl.textContent = "Network error";
-      }
-    }
-
     function copyText() {
       if (!outputEl.value.trim()) {
         statusEl.textContent = "Nothing to copy!";
@@ -235,8 +177,7 @@
       statusEl.textContent = "Copied to clipboard!";
     }
 
-    function clearAll() {
-      rawInputEl.value = "";
+    function clearText() {
       outputEl.value = "";
       statusEl.textContent = "Cleared!";
     }
