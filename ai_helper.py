@@ -15,19 +15,18 @@ if not GEMINI_API_KEY:
 
 gemini_client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 
-
 def keys_are_loaded():
     return bool(GROQ_API_KEY), bool(GEMINI_API_KEY)
 
-
-def transcribe_audio_to_english(audio_file_path):
+def transcribe_spoken_language(audio_file_path):
     if not GROQ_API_KEY:
         raise RuntimeError("Missing GROQ_API_KEY in Render Environment")
 
+    # /transcriptions keeps the spoken audio in its original native language (Tamil, Hindi, etc.)
     sub = "api"
     domain = "groq" + ".com"
-    url = f"https://{sub}.{domain}/openai/v1/audio/translations"
-    logger.info(f"Sending audio to: {url}")
+    url = f"https://{sub}.{domain}/openai/v1/audio/transcriptions"
+    logger.info(f"Sending audio for native transcription to: {url}")
 
     headers = {"Authorization": f"Bearer {GROQ_API_KEY}"}
     with open(audio_file_path, "rb") as f:
@@ -39,21 +38,21 @@ def transcribe_audio_to_english(audio_file_path):
         logger.error(f"Groq API failed [{resp.status_code}]: {resp.text}")
         raise RuntimeError(f"Groq API error ({resp.status_code}): {resp.text}")
 
-    raw_english = resp.json().get("text", "").strip()
-    logger.info(f"Raw English translation: {raw_english!r}")
-    return raw_english
-
+    native_text = resp.json().get("text", "").strip()
+    logger.info(f"Native spoken transcription: {native_text!r}")
+    return native_text
 
 def polish_to_proper_english(raw_text):
     if not GEMINI_API_KEY or not gemini_client:
         raise RuntimeError("Missing GEMINI_API_KEY in Render Environment")
 
     prompt = (
-        "You are an expert English editor. Convert the following text "
-        "into clear, natural, grammatically correct English following standard grammar, "
-        "tense, article, and punctuation rules. Remove filler words (um, uh, like) and "
-        "preserve the exact original meaning. Return ONLY the polished English text "
-        "with no quotes, labels, or explanations:\n\n"
+        "You are an expert translator and English editor. The following text may be in "
+        "Tamil, Hindi, Telugu, Malayalam, Kannada, or rough English. Translate it (if not "
+        "already in English) and rewrite it into clear, natural, grammatically correct English "
+        "following standard grammar, tense, article, and punctuation rules. Remove filler words "
+        "and preserve the exact original meaning. Return ONLY the final English text with no "
+        "quotes, labels, or explanations:\n\n"
         f"{raw_text}"
     )
     gemini_resp = gemini_client.models.generate_content(
@@ -61,6 +60,6 @@ def polish_to_proper_english(raw_text):
         contents=prompt
     )
     final_english = gemini_resp.text.strip()
-    logger.info(f"Polished English output: {final_english!r}")
+    logger.info(f"Proper English output: {final_english!r}")
     return final_english
-  
+    
