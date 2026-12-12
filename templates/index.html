@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#5b5ce6" />
   <link rel="manifest" href="/static/manifest.json" />
-  <title>Voice to Proper English</title>
+  <title>Voice Translator & Grammar</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -33,7 +33,7 @@
       border: 1px solid #d0d5dd;
       font-size: 15px;
       background: #fff;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .section-label {
       text-align: left;
@@ -64,7 +64,7 @@
     }
     textarea {
       width: 100%;
-      height: 115px;
+      height: 110px;
       border-radius: 12px;
       border: 1px solid #d0d5dd;
       padding: 12px;
@@ -75,7 +75,7 @@
     }
     #outputBox {
       background: #fafbff;
-      height: 130px;
+      height: 125px;
     }
     .btn-row {
       display: flex;
@@ -95,18 +95,20 @@
     }
     .btn-convert {
       background: #5b5ce6;
-      margin-top: 10px;
+      margin-top: 4px;
     }
     .btn-clear { background: #e63946; }
     .btn-logs { background: #667085; margin-top: 10px; }
     .status { font-size: 14px; color: #5b5ce6; font-weight: 500; min-height: 20px; margin: 8px 0; }
+    hr { border: 0; border-top: 1px solid #eee; margin: 14px 0; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h2>Voice to Proper English</h2>
-    <p class="subtitle">1. Speak in your language &nbsp;→&nbsp; 2. Convert to proper English grammar</p>
+    <h2>Voice Translator</h2>
+    <p class="subtitle">1. Speak in your language &nbsp;→&nbsp; 2. Convert to Proper English or Chinese</p>
 
+    <!-- Input Language Selector for Box 1 -->
     <select id="spokenLang">
       <option value="ta" selected>Speaking: Tamil (தமிழ்)</option>
       <option value="auto">Speaking: Auto-Detect Any Language</option>
@@ -114,6 +116,7 @@
       <option value="te">Speaking: Telugu (తెలుగు)</option>
       <option value="ml">Speaking: Malayalam (മലയാളം)</option>
       <option value="kn">Speaking: Kannada (ಕನ್ನಡ)</option>
+      <option value="zh">Speaking: Chinese (中文)</option>
       <option value="en">Speaking: English</option>
     </select>
 
@@ -124,12 +127,19 @@
     <div class="section-label">1. Spoken Text (Native Language):</div>
     <textarea id="spokenBox" placeholder="Your spoken words will appear here in native script..."></textarea>
 
-    <!-- Convert Button -->
-    <button class="btn btn-convert" onclick="convertToProperEnglish()">Convert to Proper English ↓</button>
+    <hr />
 
-    <!-- Box 2: Proper English Grammar Output -->
-    <div class="section-label">2. Proper English Grammar:</div>
-    <textarea id="outputBox" placeholder="Corrected proper English will appear here..."></textarea>
+    <!-- Output Language Selector for Box 2 -->
+    <div class="section-label">2. Select Output Language:</div>
+    <select id="targetLang">
+      <option value="English" selected>Convert to: Proper English (Grammar)</option>
+      <option value="Chinese">Convert to: Chinese (简体中文)</option>
+    </select>
+
+    <button class="btn btn-convert" onclick="convertText()">Convert Text ↓</button>
+
+    <!-- Box 2: Converted Output -->
+    <textarea id="outputBox" style="margin-top:10px;" placeholder="Converted English or Chinese text will appear here..."></textarea>
 
     <div class="btn-row">
       <button class="btn" onclick="copyText()">Copy Text</button>
@@ -153,6 +163,7 @@
     const spokenBox = document.getElementById("spokenBox");
     const outputBox = document.getElementById("outputBox");
     const spokenLangEl = document.getElementById("spokenLang");
+    const targetLangEl = document.getElementById("targetLang");
 
     micBtn.onclick = async () => {
       if (!isRecording) {
@@ -186,7 +197,7 @@
                 statusEl.textContent = "Error: " + data.error;
               } else {
                 spokenBox.value = data.text;
-                statusEl.textContent = "Text ready! Now tap 'Convert to Proper English'.";
+                statusEl.textContent = "Text ready! Select English or Chinese and tap 'Convert Text'.";
               }
             } catch (err) {
               statusEl.textContent = "Network error";
@@ -209,25 +220,26 @@
       }
     };
 
-    async function convertToProperEnglish() {
+    async function convertText() {
       const rawText = spokenBox.value.trim();
+      const targetLang = targetLangEl.value;
       if (!rawText) {
         statusEl.textContent = "First box is empty! Speak or type first.";
         return;
       }
-      statusEl.textContent = "Fixing English grammar...";
+      statusEl.textContent = `Converting to ${targetLang}...`;
       try {
         const res = await fetch("/api/fix-text", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: rawText })
+          body: JSON.stringify({ text: rawText, target_lang: targetLang })
         });
         const data = await res.json();
         if (data.error) {
           statusEl.textContent = "Error: " + data.error;
         } else {
           outputBox.value = data.text;
-          statusEl.textContent = "Converted to proper English!";
+          statusEl.textContent = `Converted to ${targetLang}!`;
         }
       } catch (err) {
         statusEl.textContent = "Network error";
@@ -241,7 +253,7 @@
       }
       outputBox.select();
       navigator.clipboard.writeText(outputBox.value);
-      statusEl.textContent = "Copied proper English!";
+      statusEl.textContent = "Copied text!";
     }
 
     function clearAll() {
