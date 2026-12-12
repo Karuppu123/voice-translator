@@ -3,7 +3,7 @@ import traceback
 import tempfile
 from flask import Flask, render_template, request, jsonify, send_from_directory, Response
 from logger_config import get_logger, LOG_BUFFER
-from ai_helper import keys_are_loaded, transcribe_spoken_language, polish_to_proper_english
+from ai_helper import keys_are_loaded, transcribe_spoken_language, convert_to_target_language
 
 logger = get_logger()
 app = Flask(__name__)
@@ -70,13 +70,14 @@ def fix_text():
     logger.info("Received /api/fix-text request")
     data = request.get_json(silent=True) or {}
     raw_text = data.get("text", "").strip()
+    target_lang = data.get("target_lang", "English").strip()
 
     if not raw_text:
         return jsonify({"error": "First box is empty. Speak or type something first!"}), 400
 
     try:
-        final_english = polish_to_proper_english(raw_text)
-        return jsonify({"text": final_english})
+        final_output = convert_to_target_language(raw_text, target_lang=target_lang)
+        return jsonify({"text": final_output})
     except Exception as e:
         full_trace = traceback.format_exc()
         logger.error(f"Unhandled exception in /api/fix-text:\n{full_trace}")
@@ -84,4 +85,3 @@ def fix_text():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)
-    
