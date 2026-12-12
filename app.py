@@ -98,10 +98,11 @@ def translate_voice():
             "with no quotes, labels, or explanations:\n\n"
             f"{raw_english}"
         )
-        gemini_resp = gemini_client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt
-        )
+             gemini_resp = gemini_client.models.generate_content(
+         model="gemini-3.5-flash-lite",
+         contents=prompt
+             )
+        
         final_english = gemini_resp.text.strip()
         logger.info(f"Polished English output: {final_english!r}")
 
