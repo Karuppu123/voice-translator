@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#5b5ce6" />
   <link rel="manifest" href="/static/manifest.json" />
-  <title>Voice Translator & Grammar</title>
+  <title>Voice Translator</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -98,7 +98,6 @@
       margin-top: 4px;
     }
     .btn-clear { background: #e63946; }
-    .btn-logs { background: #667085; margin-top: 10px; }
     .status { font-size: 14px; color: #5b5ce6; font-weight: 500; min-height: 20px; margin: 8px 0; }
     hr { border: 0; border-top: 1px solid #eee; margin: 14px 0; }
   </style>
@@ -106,7 +105,7 @@
 <body>
   <div class="card">
     <h2>Voice Translator</h2>
-    <p class="subtitle">1. Speak in your language &nbsp;→&nbsp; 2. Convert to Proper English or any</p>
+    <p class="subtitle">1. Speak in your language &nbsp;→&nbsp; 2. Convert to Proper English </p>
 
     <!-- Input Language Selector for Box 1 -->
     <select id="spokenLang">
@@ -139,13 +138,12 @@
     <button class="btn btn-convert" onclick="convertText()">Convert Text ↓</button>
 
     <!-- Box 2: Converted Output -->
-    <textarea id="outputBox" style="margin-top:10px;" placeholder="Converted English or Chinese text will appear here..."></textarea>
+    <textarea id="outputBox" style="margin-top:10px;" placeholder="Converted English"></textarea>
 
     <div class="btn-row">
       <button class="btn" onclick="copyText()">Copy Text</button>
       <button class="btn btn-clear" onclick="clearAll()">Clear Text</button>
     </div>
-    <button class="btn btn-logs" onclick="window.open('/logs', '_blank')">View Logs</button>
   </div>
 
   <script>
