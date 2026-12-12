@@ -8,22 +8,18 @@ from ai_helper import keys_are_loaded, transcribe_audio_to_english, polish_to_pr
 logger = get_logger()
 app = Flask(__name__)
 
-
 @app.route("/")
 def index():
     return render_template("index.html")
-
 
 @app.route("/sw.js")
 def service_worker():
     return send_from_directory("static", "sw.js", mimetype="application/javascript")
 
-
 @app.route("/logs")
 def view_logs():
     log_text = "\n".join(LOG_BUFFER) if LOG_BUFFER else "No logs recorded yet."
     return Response(log_text, mimetype="text/plain")
-
 
 @app.route("/api/health")
 def health():
@@ -33,25 +29,6 @@ def health():
         "groq_key_loaded": groq_ok,
         "gemini_key_loaded": gemini_ok
     })
-
-
-@app.route("/api/fix-text", methods=["POST"])
-def fix_text():
-    logger.info("Received /api/fix-text request")
-    data = request.get_json(silent=True) or {}
-    raw_text = data.get("text", "").strip()
-
-    if not raw_text:
-        return jsonify({"error": "Please enter some text first."}), 400
-
-    try:
-        final_english = polish_to_proper_english(raw_text)
-        return jsonify({"text": final_english})
-    except Exception as e:
-        full_trace = traceback.format_exc()
-        logger.error(f"Unhandled exception in /api/fix-text:\n{full_trace}")
-        return jsonify({"error": f"{type(e).__name__}: {str(e)}"}), 500
-
 
 @app.route("/api/translate-voice", methods=["POST"])
 def translate_voice():
@@ -76,12 +53,9 @@ def translate_voice():
             logger.error("Uploaded audio file is 0 bytes")
             return jsonify({"error": "Recorded audio was empty (0 bytes). Try speaking longer."}), 400
 
+        # Step 1: Only convert voice to raw text for Box 1
         raw_english = transcribe_audio_to_english(temp_path)
-        if not raw_english:
-            return jsonify({"text": "", "raw_text": ""})
-
-        final_english = polish_to_proper_english(raw_english)
-        return jsonify({"text": final_english, "raw_text": raw_english})
+        return jsonify({"text": raw_english})
 
     except Exception as e:
         full_trace = traceback.format_exc()
@@ -91,6 +65,23 @@ def translate_voice():
         if temp_path and os.path.exists(temp_path):
             os.remove(temp_path)
 
+@app.route("/api/fix-text", methods=["POST"])
+def fix_text():
+    logger.info("Received /api/fix-text request")
+    data = request.get_json(silent=True) or {}
+    raw_text = data.get("text", "").strip()
+
+    if not raw_text:
+        return jsonify({"error": "First box is empty. Speak or type something first!"}), 400
+
+    try:
+        # Step 2: Convert Box 1 text into proper English grammar for Box 2
+        final_english = polish_to_proper_english(raw_text)
+        return jsonify({"text": final_english})
+    except Exception as e:
+        full_trace = traceback.format_exc()
+        logger.error(f"Unhandled exception in /api/fix-text:\n{full_trace}")
+        return jsonify({"error": f"{type(e).__name__}: {str(e)}"}), 500
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)
