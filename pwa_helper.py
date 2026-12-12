@@ -3,33 +3,40 @@ import struct
 
 def generate_app_icon_png(size=192):
     size = 512 if size >= 512 else 192
-    bg = (91, 92, 230)      # #5b5ce6 purple
-    fg = (255, 255, 255)    # white microphone icon
+    bg_outer = (244, 245, 251)  # #f4f5fb soft background
+    circle_bg = (91, 92, 230)   # #5b5ce6 royal purple
+    wave_fg = (255, 255, 255)   # white 3-wave logo
 
     cx = size // 2
-    cy = int(size * 0.42)
-    mic_r = int(size * 0.14)
-    stem_w = int(size * 0.05)
-    stem_top = cy + mic_r
-    stem_bot = int(size * 0.72)
-    base_w = int(size * 0.24)
-    base_h = int(size * 0.04)
+    cy = size // 2
+    main_r = int(size * 0.44)
+
+    # Three vertical ovals (small, medium, large from left to right)
+    ovals = [
+        (cx - int(size * 0.17), cy, int(size * 0.055), int(size * 0.11)),
+        (cx - int(size * 0.03), cy, int(size * 0.075), int(size * 0.17)),
+        (cx + int(size * 0.14), cy, int(size * 0.095), int(size * 0.23)),
+    ]
 
     rows = []
     for y in range(size):
-        row = bytearray([0])  # PNG filter type 0
+        row = bytearray([0])
         for x in range(size):
             dx = x - cx
             dy = y - cy
-            # Circle head of mic, vertical stem, or horizontal base
-            in_head = (dx * dx + dy * dy) <= (mic_r * mic_r)
-            in_stem = (abs(dx) <= stem_w) and (stem_top <= y <= stem_bot)
-            in_base = (abs(dx) <= base_w // 2) and (stem_bot <= y <= stem_bot + base_h)
+            if (dx * dx + dy * dy) > (main_r * main_r):
+                row.extend(bg_outer)
+                continue
 
-            if in_head or in_stem or in_base:
-                row.extend(fg)
-            else:
-                row.extend(bg)
+            in_wave = False
+            for ox, oy, rx, ry in ovals:
+                ndx = (x - ox) / rx
+                ndy = (y - oy) / ry
+                if (ndx * ndx + ndy * ndy) <= 1.0:
+                    in_wave = True
+                    break
+
+            row.extend(wave_fg if in_wave else circle_bg)
         rows.append(bytes(row))
 
     raw_data = b"".join(rows)
@@ -49,4 +56,4 @@ def generate_app_icon_png(size=192):
         + chunk(b"IDAT", zlib.compress(raw_data))
         + chunk(b"IEND", b"")
     )
-  
+    
