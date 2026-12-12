@@ -69,9 +69,10 @@ def translate_voice():
             logger.error("Uploaded audio file is 0 bytes")
             return jsonify({"error": "Recorded audio was empty (0 bytes). Try speaking longer."}), 400
 
-        groq_host = "https://groq.com"
+        sub = "api"
+        domain = "groq" + ".com"
         endpoint = "translations" if target_lang.lower() == "english" else "transcriptions"
-        url = f"https://{groq_host}/openai/v1/audio/{endpoint}"
+        url = f"https://{sub}.{domain}/openai/v1/audio/{endpoint}"
         logger.info(f"Sending audio to: {url}")
 
         headers = {"Authorization": f"Bearer {GROQ_API_KEY}"}
