@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#5b5ce6" />
   <link rel="manifest" href="/static/manifest.json" />
-  <title>VoiceFlow — Speak &amp; Polish</title>
+  <title>Voice Translator</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
       background: #f4f5fb;
       margin: 0;
-      padding: 16px;
+      padding: 20px;
       display: flex;
       justify-content: center;
     }
@@ -19,64 +19,53 @@
       background: #fff;
       width: 100%;
       max-width: 460px;
-      border-radius: 24px;
-      padding: 22px;
-      box-shadow: 0 10px 30px rgba(91, 92, 230, 0.10);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
       text-align: center;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      margin-bottom: 4px;
-    }
-    .brand h2 { margin: 0; color: #1e1e2f; font-size: 22px; }
-    .subtitle { font-size: 13px; color: #667085; margin: 0 0 14px; }
+    h2 { margin-top: 0; color: #1e1e2f; }
+    .subtitle { font-size: 14px; color: #555; margin-bottom: 14px; }
     select {
       width: 100%;
       padding: 10px 12px;
       border-radius: 12px;
       border: 1px solid #d0d5dd;
-      font-size: 14px;
+      font-size: 15px;
       background: #fff;
       margin-bottom: 10px;
     }
     .section-label {
       text-align: left;
-      font-size: 12px;
-      font-weight: 700;
-      color: #475467;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      margin: 10px 0 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #444;
+      margin: 12px 0 6px;
     }
     .mic-btn {
-      width: 84px;
-      height: 84px;
+      width: 90px;
+      height: 90px;
       border-radius: 50%;
       border: none;
       background: #5b5ce6;
       color: white;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: bold;
       cursor: pointer;
-      margin: 4px auto 10px;
+      margin: 6px auto 12px;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 6px 18px rgba(91, 92, 230, 0.35);
       transition: 0.2s;
     }
     .mic-btn.recording {
       background: #e63946;
-      box-shadow: 0 6px 18px rgba(230, 57, 70, 0.4);
       transform: scale(1.08);
     }
     textarea {
       width: 100%;
-      height: 105px;
-      border-radius: 14px;
+      height: 110px;
+      border-radius: 12px;
       border: 1px solid #d0d5dd;
       padding: 12px;
       font-size: 15px;
@@ -85,18 +74,17 @@
       font-family: inherit;
     }
     #outputBox {
-      background: #f8f9ff;
-      border-color: #c7d2fe;
-      height: 120px;
+      background: #fafbff;
+      height: 125px;
     }
     .btn-row {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       margin-top: 10px;
     }
     .btn {
       width: 100%;
-      padding: 12px 8px;
+      padding: 12px;
       border-radius: 12px;
       font-size: 14px;
       font-weight: 600;
@@ -107,25 +95,17 @@
     }
     .btn-down { background: #5b5ce6; }
     .btn-up { background: #0f766e; }
-    .btn-share { background: #16a34a; }
     .btn-clear { background: #e63946; }
-    .status { font-size: 13px; color: #5b5ce6; font-weight: 600; min-height: 18px; margin: 6px 0; }
-    hr { border: 0; border-top: 1px solid #f2f4f7; margin: 12px 0; }
+    .status { font-size: 14px; color: #5b5ce6; font-weight: 500; min-height: 20px; margin: 8px 0; }
+    hr { border: 0; border-top: 1px solid #eee; margin: 14px 0; }
   </style>
 </head>
 <body>
   <div class="card">
-    <div class="brand">
-      <svg width="36" height="36" viewBox="0 0 100 100">
-        <circle cx="50" cy="50" r="48" fill="#5b5ce6"/>
-        <ellipse cx="31" cy="50" rx="6.5" ry="12" fill="white"/>
-        <ellipse cx="47" cy="50" rx="8.5" ry="19" fill="white"/>
-        <ellipse cx="66" cy="50" rx="11" ry="26" fill="white"/>
-      </svg>
-      <h2>VoiceFlow AI</h2>
-    </div>
-    <p class="subtitle">Speak in your language. Send polished English, Tamil, or Chinese.</p>
+    <h2>Voice Translator</h2>
+    <p class="subtitle">Two-way translation between Tamil, Proper English, and Chinese</p>
 
+    <!-- Input Language Selector for Box 1 -->
     <select id="spokenLang">
       <option value="ta" selected>Speaking: Tamil (தமிழ்)</option>
       <option value="en">Speaking: English</option>
@@ -137,87 +117,88 @@
       <option value="zh">Speaking: Chinese (中文)</option>
     </select>
 
-    <button id="micBtn" class="mic-btn" onclick="toggleMic()">Tap to<br>Speak</button>
+    <button id="micBtn" class="mic-btn">Tap to<br>Speak</button>
     <div id="status" class="status">Ready</div>
 
-    <div class="section-label">1. First Box (Spoken / Tamil Text)</div>
+    <!-- Box 1: Spoken / Native Text -->
+    <div class="section-label">1. First Box (Tamil / Spoken Text):</div>
     <textarea id="spokenBox" placeholder="Speak or type Tamil / English here..."></textarea>
 
     <hr />
 
-    <div class="section-label">2. Second Box Language</div>
+    <!-- Output Language Selector for Box 2 -->
+    <div class="section-label">2. Second Box Language:</div>
     <select id="targetLang">
-      <option value="English" selected>Convert to: Proper English (Grammar)</option>
-      <option value="Tamil">Convert to: Tamil (தமிழ்)</option>
-      <option value="Chinese">Convert to: Chinese (简体中文)</option>
+      <option value="English" selected>Language: Proper English (Grammar)</option>
+      <option value="Tamil">Language: Tamil (தமிழ்)</option>
+      <option value="Chinese">Language: Chinese (简体中文)</option>
     </select>
 
+    <!-- Two Convert Buttons: Down (Box 1 -> Box 2) and Up (Box 2 -> Box 1) -->
     <div class="btn-row">
       <button class="btn btn-down" onclick="convertDown()">Convert ↓ (To Box 2)</button>
       <button class="btn btn-up" onclick="convertUpToTamil()">English → Tamil ↑</button>
     </div>
 
-    <textarea id="outputBox" style="margin-top:10px;" placeholder="Polished text appears here..."></textarea>
+    <!-- Box 2: Converted Output -->
+    <textarea id="outputBox" style="margin-top:10px;" placeholder="Converted text appears here (or type English here and tap ↑ to get Tamil in Box 1)..."></textarea>
 
     <div class="btn-row">
-      <button class="btn" onclick="copyText()">Copy</button>
-      <button class="btn btn-share" onclick="shareText()">Share</button>
-      <button class="btn btn-clear" onclick="clearAll()">Clear</button>
+      <button class="btn" onclick="copyText()">Copy Text</button>
+      <button class="btn btn-clear" onclick="clearAll()">Clear Text</button>
     </div>
   </div>
 
   <script>
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(function(e) {});
+      navigator.serviceWorker.register("/sw.js").catch(console.error);
     }
 
-    var mediaRecorder = null;
-    var audioChunks = [];
-    var isRecording = false;
-    var activeStream = null;
+    let mediaRecorder;
+    let audioChunks = [];
+    let isRecording = false;
+    let activeStream = null;
 
-    var micBtn = document.getElementById("micBtn");
-    var statusEl = document.getElementById("status");
-    var spokenBox = document.getElementById("spokenBox");
-    var outputBox = document.getElementById("outputBox");
-    var spokenLangEl = document.getElementById("spokenLang");
-    var targetLangEl = document.getElementById("targetLang");
+    const micBtn = document.getElementById("micBtn");
+    const statusEl = document.getElementById("status");
+    const spokenBox = document.getElementById("spokenBox");
+    const outputBox = document.getElementById("outputBox");
+    const spokenLangEl = document.getElementById("spokenLang");
+    const targetLangEl = document.getElementById("targetLang");
 
-    async function toggleMic() {
+    micBtn.onclick = async () => {
       if (!isRecording) {
         try {
           activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           mediaRecorder = new MediaRecorder(activeStream);
           audioChunks = [];
 
-          mediaRecorder.ondataavailable = function(e) {
-            if (e.data.size > 0) {
-              audioChunks.push(e.data);
-            }
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data.size > 0) audioChunks.push(e.data);
           };
 
-          mediaRecorder.onstop = async function() {
+          mediaRecorder.onstop = async () => {
             if (activeStream) {
-              activeStream.getTracks().forEach(function(t) { t.stop(); });
+              activeStream.getTracks().forEach(track => track.stop());
               activeStream = null;
             }
-            statusEl.textContent = "Listening complete. Transcribing...";
-            var audioBlob = new Blob(audioChunks, { type: "audio/webm" });
-            var formData = new FormData();
+            statusEl.textContent = "Converting voice to text...";
+            const audioBlob = new Blob(audioChunks, { type: "audio/webm" });
+            const formData = new FormData();
             formData.append("audio", audioBlob, "recording.webm");
             formData.append("language", spokenLangEl.value);
 
             try {
-              var res = await fetch("/api/translate-voice", {
+              const res = await fetch("/api/translate-voice", {
                 method: "POST",
                 body: formData
               });
-              var data = await res.json();
+              const data = await res.json();
               if (data.error) {
                 statusEl.textContent = "Error: " + data.error;
               } else {
                 spokenBox.value = data.text;
-                statusEl.textContent = "Ready! Tap Convert below.";
+                statusEl.textContent = "Text ready! Tap 'Convert ↓' below.";
               }
             } catch (err) {
               statusEl.textContent = "Network error";
@@ -238,53 +219,55 @@
         micBtn.classList.remove("recording");
         micBtn.innerHTML = "Tap to<br>Speak";
       }
-    }
+    };
 
+    // Down Arrow: Box 1 -> Box 2 (using selected dropdown language: Proper English, Tamil, or Chinese)
     async function convertDown() {
-      var rawText = spokenBox.value.trim();
-      var targetLang = targetLangEl.value;
+      const rawText = spokenBox.value.trim();
+      const targetLang = targetLangEl.value;
       if (!rawText) {
         statusEl.textContent = "First box is empty! Speak or type first.";
         return;
       }
-      statusEl.textContent = "Polishing to " + targetLang + "...";
+      statusEl.textContent = `Converting ↓ to ${targetLang}...`;
       try {
-        var res = await fetch("/api/fix-text", {
+        const res = await fetch("/api/fix-text", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: rawText, target_lang: targetLang })
         });
-        var data = await res.json();
+        const data = await res.json();
         if (data.error) {
           statusEl.textContent = "Error: " + data.error;
         } else {
           outputBox.value = data.text;
-          statusEl.textContent = "Converted to " + targetLang + "!";
+          statusEl.textContent = `Converted ↓ to ${targetLang}!`;
         }
       } catch (err) {
         statusEl.textContent = "Network error";
       }
     }
 
+    // Up Arrow: Box 2 (English) -> Box 1 (Tamil)
     async function convertUpToTamil() {
-      var englishText = outputBox.value.trim();
+      const englishText = outputBox.value.trim();
       if (!englishText) {
-        statusEl.textContent = "Second box is empty! Type English in Box 2 first.";
+        statusEl.textContent = "Second box is empty! Type or paste English in Box 2 first.";
         return;
       }
-      statusEl.textContent = "Translating English to Tamil...";
+      statusEl.textContent = "Converting English → Tamil ↑...";
       try {
-        var res = await fetch("/api/fix-text", {
+        const res = await fetch("/api/fix-text", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: englishText, target_lang: "Tamil" })
         });
-        var data = await res.json();
+        const data = await res.json();
         if (data.error) {
           statusEl.textContent = "Error: " + data.error;
         } else {
           spokenBox.value = data.text;
-          statusEl.textContent = "Converted English to Tamil in Box 1!";
+          statusEl.textContent = "Converted English → Tamil ↑ in Box 1!";
         }
       } catch (err) {
         statusEl.textContent = "Network error";
@@ -298,22 +281,7 @@
       }
       outputBox.select();
       navigator.clipboard.writeText(outputBox.value);
-      statusEl.textContent = "Copied!";
-    }
-
-        function shareText() {
-      var text = outputBox.value.trim();
-      if (!text) {
-        statusEl.textContent = "Nothing to share!";
-        return;
-      }
-      if (navigator.share) {
-        navigator.share({ text: text }).then(function() {
-          statusEl.textContent = "Shared!";
-        }).catch(function() {});
-      } else {
-        statusEl.textContent = "Use Copy button to share";
-      }
+      statusEl.textContent = "Copied text!";
     }
 
     function clearAll() {
@@ -324,5 +292,3 @@
   </script>
 </body>
 </html>
-
-    
