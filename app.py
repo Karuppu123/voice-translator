@@ -16,10 +16,11 @@ def index():
 def service_worker():
     return send_from_directory("static", "sw.js", mimetype="application/javascript")
 
-@app.route("/logs")
+@app.route("/api/logs")
 def view_logs():
     log_text = "\n".join(LOG_BUFFER) if LOG_BUFFER else "No logs recorded yet."
     return Response(log_text, mimetype="text/plain")
+    
 
 @app.route("/api/health")
 def health():
