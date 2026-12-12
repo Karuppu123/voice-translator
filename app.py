@@ -39,6 +39,7 @@ def translate_voice():
         return jsonify({"error": "No audio file uploaded"}), 400
 
     audio_file = request.files["audio"]
+    language = request.form.get("language", "ta").strip()
     temp_path = None
 
     try:
@@ -47,14 +48,13 @@ def translate_voice():
             temp_path = tmp.name
 
         file_size = os.path.getsize(temp_path)
-        logger.info(f"Saved audio file ({file_size} bytes)")
+        logger.info(f"Saved audio file ({file_size} bytes), language={language}")
 
         if file_size == 0:
             logger.error("Uploaded audio file is 0 bytes")
             return jsonify({"error": "Recorded audio was empty (0 bytes). Try speaking longer."}), 400
 
-        # Step 1: Transcribe in the speaker's natural/original language for Box 1
-        native_text = transcribe_spoken_language(temp_path)
+        native_text = transcribe_spoken_language(temp_path, language=language)
         return jsonify({"text": native_text})
 
     except Exception as e:
@@ -75,7 +75,6 @@ def fix_text():
         return jsonify({"error": "First box is empty. Speak or type something first!"}), 400
 
     try:
-        # Step 2: Translate & convert Box 1 native text into proper English for Box 2
         final_english = polish_to_proper_english(raw_text)
         return jsonify({"text": final_english})
     except Exception as e:
