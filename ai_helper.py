@@ -15,23 +15,37 @@ if not GEMINI_API_KEY:
 
 gemini_client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 
+# Helps Whisper lock onto the exact native script instead of guessing English
+SCRIPT_HINTS = {
+    "ta": "வணக்கம், தமிழ் மொழியில் பேசப்படுகிறது.",
+    "hi": "नमस्ते, यह हिंदी भाषा में बोला जा रहा है।",
+    "te": "నమస్కారం, ఇది తెలుగు భాషలో మాట్లాడబడుతోంది.",
+    "ml": "നമസ്കാരം, ഇത് മലയാളം ഭാഷയിലാണ് സംസാരിക്കുന്നത്.",
+    "kn": "ನಮಸ್ಕಾರ, ಇದು ಕನ್ನಡ ಭಾಷೆಯಲ್ಲಿ ಮಾತನಾಡಲಾಗುತ್ತಿದೆ."
+}
+
 def keys_are_loaded():
     return bool(GROQ_API_KEY), bool(GEMINI_API_KEY)
 
-def transcribe_spoken_language(audio_file_path):
+def transcribe_spoken_language(audio_file_path, language="ta"):
     if not GROQ_API_KEY:
         raise RuntimeError("Missing GROQ_API_KEY in Render Environment")
 
-    # /transcriptions keeps the spoken audio in its original native language (Tamil, Hindi, etc.)
     sub = "api"
     domain = "groq" + ".com"
     url = f"https://{sub}.{domain}/openai/v1/audio/transcriptions"
-    logger.info(f"Sending audio for native transcription to: {url}")
+    logger.info(f"Sending audio for native transcription to: {url} (language={language})")
 
     headers = {"Authorization": f"Bearer {GROQ_API_KEY}"}
+    data = {"model": "whisper-large-v3"}
+
+    if language and language != "auto":
+        data["language"] = language
+        if language in SCRIPT_HINTS:
+            data["prompt"] = SCRIPT_HINTS[language]
+
     with open(audio_file_path, "rb") as f:
         files = {"file": ("speech.webm", f, "audio/webm")}
-        data = {"model": "whisper-large-v3"}
         resp = requests.post(url, headers=headers, files=files, data=data, timeout=30)
 
     if not resp.ok:
@@ -48,11 +62,11 @@ def polish_to_proper_english(raw_text):
 
     prompt = (
         "You are an expert translator and English editor. The following text may be in "
-        "Tamil, Hindi, Telugu, Malayalam, Kannada, or rough English. Translate it (if not "
-        "already in English) and rewrite it into clear, natural, grammatically correct English "
-        "following standard grammar, tense, article, and punctuation rules. Remove filler words "
-        "and preserve the exact original meaning. Return ONLY the final English text with no "
-        "quotes, labels, or explanations:\n\n"
+        "Tamil, Hindi, Telugu, Malayalam, Kannada, Tanglish, or rough English. Translate it "
+        "(if not already in English) and rewrite it into clear, natural, grammatically correct "
+        "English following standard grammar, tense, article, and punctuation rules. Remove filler "
+        "words and preserve the exact original meaning. Return ONLY the final English text with "
+        "no quotes, labels, or explanations:\n\n"
         f"{raw_text}"
     )
     gemini_resp = gemini_client.models.generate_content(
