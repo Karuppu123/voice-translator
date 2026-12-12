@@ -25,7 +25,6 @@ def keys_are_loaded():
     return bool(GROQ_API_KEY), bool(GEMINI_API_KEY)
 
 def transcribe_spoken_language(audio_file_path, language="ta"):
-    # Use Gemini directly for Tamil & Indian languages so it outputs accurate native script (never Hindi phonetics)
     if gemini_client and language in ("ta", "hi", "te", "ml", "kn", "auto"):
         logger.info(f"Transcribing audio with Gemini Flash-Lite (language={language})")
         with open(audio_file_path, "rb") as f:
@@ -33,16 +32,20 @@ def transcribe_spoken_language(audio_file_path, language="ta"):
 
         if language == "auto":
             prompt = (
-                "Transcribe the exact spoken words in their original script "
-                "(Tamil in தமிழ் script, Hindi in हिन्दी, Chinese in 中文, or English in English). "
-                "Do not translate. Output ONLY the transcribed words."
+                "You are a highly accurate speech-to-text transcriber. Listen carefully to the "
+                "spoken audio and transcribe the exact words in their native script (Tamil in தமிழ், "
+                "Hindi in हिन्दी, Telugu in తెలుగు, Malayalam in മലയാളം, Kannada in ಕನ್ನಡ, "
+                "Chinese in 中文, or English). Do NOT translate and do NOT guess unrelated words. "
+                "Return ONLY the exact spoken words."
             )
         else:
             lang_label = LANG_NAMES.get(language, language)
             prompt = (
-                f"Transcribe the exact spoken words in {lang_label}. "
-                f"If English words are mixed in, write them naturally. "
-                f"Do not translate or explain. Output ONLY the transcribed words."
+                f"You are a native {lang_label} speech-to-text transcriber. Listen carefully to "
+                f"every syllable in this audio and write the exact spoken words in {lang_label}. "
+                f"If the speaker uses common everyday Tamil words or English loanwords, transcribe "
+                f"them accurately as spoken. Do NOT translate and do NOT output random words. "
+                f"Return ONLY the exact transcribed text."
             )
 
         gemini_resp = gemini_client.models.generate_content(
@@ -50,37 +53,16 @@ def transcribe_spoken_language(audio_file_path, language="ta"):
             contents=[
                 types.Part.from_bytes(data=audio_bytes, mime_type="audio/webm"),
                 prompt
-            ]
+            ],
+            config=types.GenerateContentConfig(
+                temperature=0.0
+            )
         )
         native_text = gemini_resp.text.strip()
         logger.info(f"Gemini transcription result: {native_text!r}")
         return native_text
+        
 
-    # Use fast Groq Whisper Turbo for English / Chinese
-    if not GROQ_API_KEY:
-        raise RuntimeError("Missing GROQ_API_KEY in Render Environment")
-
-    sub = "api"
-    domain = "groq" + ".com"
-    url = f"https://{sub}.{domain}/openai/v1/audio/transcriptions"
-    logger.info(f"Sending audio to Groq Whisper Turbo: {url} (language={language})")
-
-    headers = {"Authorization": f"Bearer {GROQ_API_KEY}"}
-    data = {"model": "whisper-large-v3-turbo", "temperature": 0}
-    if language and language != "auto":
-        data["language"] = language
-
-    with open(audio_file_path, "rb") as f:
-        files = {"file": ("speech.webm", f, "audio/webm")}
-        resp = requests.post(url, headers=headers, files=files, data=data, timeout=15)
-
-    if not resp.ok:
-        logger.error(f"Groq API failed [{resp.status_code}]: {resp.text}")
-        raise RuntimeError(f"Groq API error ({resp.status_code}): {resp.text}")
-
-    native_text = resp.json().get("text", "").strip()
-    logger.info(f"Groq transcription result: {native_text!r}")
-    return native_text
 
 def convert_to_target_language(raw_text, target_lang="English"):
     if not GEMINI_API_KEY or not gemini_client:
