@@ -4,6 +4,7 @@ import tempfile
 from flask import Flask, render_template, request, jsonify, send_from_directory, Response
 from logger_config import get_logger, LOG_BUFFER
 from ai_helper import keys_are_loaded, transcribe_spoken_language, convert_to_target_language
+from pwa_helper import generate_app_icon_png
 
 logger = get_logger()
 app = Flask(__name__)
@@ -16,11 +17,15 @@ def index():
 def service_worker():
     return send_from_directory("static", "sw.js", mimetype="application/javascript")
 
+@app.route("/icon-<int:size>.png")
+def app_icon(size):
+    png_bytes = generate_app_icon_png(size)
+    return Response(png_bytes, mimetype="image/png")
+
 @app.route("/api/logs")
 def view_logs():
     log_text = "\n".join(LOG_BUFFER) if LOG_BUFFER else "No logs recorded yet."
     return Response(log_text, mimetype="text/plain")
-    
 
 @app.route("/api/health")
 def health():
@@ -86,3 +91,4 @@ def fix_text():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)
+    
