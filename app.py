@@ -2,9 +2,9 @@ import os
 import traceback
 import tempfile
 import requests
-from flask import Flask, render_template, request, jsonify, send_from_directory
+from flask import Flask, render_template, request, jsonify, send_from_directory, Response
 from google import genai
-from logger_config import get_logger
+from logger_config import get_logger, LOG_BUFFER
 
 logger = get_logger()
 app = Flask(__name__)
@@ -26,6 +26,11 @@ def index():
 @app.route("/sw.js")
 def service_worker():
     return send_from_directory("static", "sw.js", mimetype="application/javascript")
+
+@app.route("/logs")
+def view_logs():
+    log_text = "\n".join(LOG_BUFFER) if LOG_BUFFER else "No logs recorded yet."
+    return Response(log_text, mimetype="text/plain")
 
 @app.route("/api/health")
 def health():
@@ -64,7 +69,6 @@ def translate_voice():
             logger.error("Uploaded audio file is 0 bytes")
             return jsonify({"error": "Recorded audio was empty (0 bytes). Try speaking longer."}), 400
 
-        # Construct full Groq Whisper API URL safely
         groq_host = "https://groq.com"
         endpoint = "translations" if target_lang.lower() == "english" else "transcriptions"
         url = f"https://{groq_host}/openai/v1/audio/{endpoint}"
