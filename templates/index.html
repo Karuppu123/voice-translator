@@ -56,6 +56,11 @@
       box-sizing: border-box;
       resize: vertical;
     }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
     .btn {
       width: 100%;
       padding: 12px;
@@ -64,10 +69,10 @@
       background: #1e1e2f;
       color: white;
       border: none;
-      margin-top: 12px;
       cursor: pointer;
     }
-    .btn-logs { background: #667085; }
+    .btn-clear { background: #e63946; }
+    .btn-logs { background: #667085; margin-top: 10px; }
     .status { font-size: 14px; color: #666; min-height: 20px; margin-bottom: 10px; }
   </style>
 </head>
@@ -80,7 +85,11 @@
     <div id="status" class="status">Ready</div>
 
     <textarea id="output" placeholder="Proper English text will appear here..."></textarea>
-    <button class="btn" onclick="copyText()">Copy English Text</button>
+
+    <div class="btn-row">
+      <button class="btn" onclick="copyText()">Copy Text</button>
+      <button class="btn btn-clear" onclick="clearText()">Clear Text</button>
+    </div>
     <button class="btn btn-logs" onclick="window.open('/logs', '_blank')">View Logs</button>
   </div>
 
@@ -148,9 +157,18 @@
     };
 
     function copyText() {
+      if (!outputEl.value.trim()) {
+        statusEl.textContent = "Nothing to copy!";
+        return;
+      }
       outputEl.select();
       navigator.clipboard.writeText(outputEl.value);
       statusEl.textContent = "Copied to clipboard!";
+    }
+
+    function clearText() {
+      outputEl.value = "";
+      statusEl.textContent = "Cleared!";
     }
   </script>
 </body>
