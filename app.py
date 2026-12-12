@@ -3,7 +3,7 @@ import traceback
 import tempfile
 from flask import Flask, render_template, request, jsonify, send_from_directory, Response
 from logger_config import get_logger, LOG_BUFFER
-from ai_helper import keys_are_loaded, transcribe_audio_to_english, polish_to_proper_english
+from ai_helper import keys_are_loaded, transcribe_spoken_language, polish_to_proper_english
 
 logger = get_logger()
 app = Flask(__name__)
@@ -53,9 +53,9 @@ def translate_voice():
             logger.error("Uploaded audio file is 0 bytes")
             return jsonify({"error": "Recorded audio was empty (0 bytes). Try speaking longer."}), 400
 
-        # Step 1: Only convert voice to raw text for Box 1
-        raw_english = transcribe_audio_to_english(temp_path)
-        return jsonify({"text": raw_english})
+        # Step 1: Transcribe in the speaker's natural/original language for Box 1
+        native_text = transcribe_spoken_language(temp_path)
+        return jsonify({"text": native_text})
 
     except Exception as e:
         full_trace = traceback.format_exc()
@@ -75,7 +75,7 @@ def fix_text():
         return jsonify({"error": "First box is empty. Speak or type something first!"}), 400
 
     try:
-        # Step 2: Convert Box 1 text into proper English grammar for Box 2
+        # Step 2: Translate & convert Box 1 native text into proper English for Box 2
         final_english = polish_to_proper_english(raw_text)
         return jsonify({"text": final_english})
     except Exception as e:
