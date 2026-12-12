@@ -67,7 +67,6 @@ def translate_voice():
             logger.error("Uploaded audio file is 0 bytes")
             return jsonify({"error": "Recorded audio was empty (0 bytes). Try speaking longer."}), 400
 
-        # 1. Groq Whisper /translations always converts ANY spoken language directly to English
         sub = "api"
         domain = "groq" + ".com"
         url = f"https://{sub}.{domain}/openai/v1/audio/translations"
@@ -89,7 +88,6 @@ def translate_voice():
         if not raw_english:
             return jsonify({"text": "", "raw_text": ""})
 
-        # 2. Gemini Flash rewrites into clean, grammatically proper English
         prompt = (
             "You are an expert English editor. Convert the following translated speech "
             "into clear, natural, grammatically correct English following standard grammar, "
@@ -98,11 +96,10 @@ def translate_voice():
             "with no quotes, labels, or explanations:\n\n"
             f"{raw_english}"
         )
-             gemini_resp = gemini_client.models.generate_content(
-         model="gemini-3.5-flash-lite",
-         contents=prompt
-             )
-        
+        gemini_resp = gemini_client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=prompt
+        )
         final_english = gemini_resp.text.strip()
         logger.info(f"Polished English output: {final_english!r}")
 
