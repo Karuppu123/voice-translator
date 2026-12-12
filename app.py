@@ -1,12 +1,11 @@
 import os
 import tempfile
 import requests
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, send_from_directory
 from google import genai
 
 app = Flask(__name__)
 
-# Paste your free API keys here (or set as environment variables)
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "YOUR_GROQ_API_KEY")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "YOUR_GEMINI_API_KEY")
 
@@ -15,6 +14,10 @@ gemini_client = genai.Client(api_key=GEMINI_API_KEY)
 @app.route("/")
 def index():
     return render_template("index.html")
+
+@app.route("/sw.js")
+def service_worker():
+    return send_from_directory("static", "sw.js", mimetype="application/javascript")
 
 @app.route("/api/translate-voice", methods=["POST"])
 def translate_voice():
@@ -27,36 +30,27 @@ def translate_voice():
 
     temp_path = None
     try:
-        # Save uploaded audio temporarily
         with tempfile.NamedTemporaryFile(delete=False, suffix=".webm") as tmp:
             audio_file.save(tmp.name)
             temp_path = tmp.name
 
-        # 1. If target is English, Groq Whisper translates ANY spoken language directly to English
+        # ---> THIS IS THE EXACT LOCATION (Lines 37-40) <---
         if target_lang.lower() == "english":
             url = "https://groq.com"
-            headers = {"Authorization": f"Bearer {GROQ_API_KEY}"}
-            with open(temp_path, "rb") as f:
-                files = {"file": ("speech.webm", f, "audio/webm")}
-                data = {"model": "whisper-large-v3"}
-                resp = requests.post(url, headers=headers, files=files, data=data, timeout=30)
-            resp.raise_for_status()
-            raw_text = resp.json().get("text", "").strip()
         else:
-            # 2. For non-English target languages, transcribe first with Groq Whisper
             url = "https://groq.com"
-            headers = {"Authorization": f"Bearer {GROQ_API_KEY}"}
-            with open(temp_path, "rb") as f:
-                files = {"file": ("speech.webm", f, "audio/webm")}
-                data = {"model": "whisper-large-v3"}
-                resp = requests.post(url, headers=headers, files=files, data=data, timeout=30)
-            resp.raise_for_status()
-            raw_text = resp.json().get("text", "").strip()
+
+        headers = {"Authorization": f"Bearer {GROQ_API_KEY}"}
+        with open(temp_path, "rb") as f:
+            files = {"file": ("speech.webm", f, "audio/webm")}
+            data = {"model": "whisper-large-v3"}
+            resp = requests.post(url, headers=headers, files=files, data=data, timeout=30)
+        resp.raise_for_status()
+        raw_text = resp.json().get("text", "").strip()
 
         if not raw_text:
             return jsonify({"text": "", "raw_text": ""})
 
-        # 3. Use Free Gemini Flash to translate (if non-English) and polish grammar like Superflow
         if target_lang.lower() != "english" or polish:
             prompt = (
                 f"Translate and clean up the following spoken transcription into natural, "
@@ -81,4 +75,4 @@ def translate_voice():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)
-  
+    
