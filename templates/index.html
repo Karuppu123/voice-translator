@@ -25,7 +25,16 @@
       text-align: center;
     }
     h2 { margin-top: 0; color: #1e1e2f; }
-    .subtitle { font-size: 14px; color: #555; margin-bottom: 16px; }
+    .subtitle { font-size: 14px; color: #555; margin-bottom: 14px; }
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid #d0d5dd;
+      font-size: 15px;
+      background: #fff;
+      margin-bottom: 12px;
+    }
     .section-label {
       text-align: left;
       font-size: 13px;
@@ -43,7 +52,7 @@
       font-size: 15px;
       font-weight: bold;
       cursor: pointer;
-      margin: 8px auto 14px;
+      margin: 6px auto 12px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -96,14 +105,24 @@
 <body>
   <div class="card">
     <h2>Voice to Proper English</h2>
-    <p class="subtitle">1. Speak in any language &nbsp;→&nbsp; 2. Convert to proper English grammar</p>
+    <p class="subtitle">1. Speak in your language &nbsp;→&nbsp; 2. Convert to proper English grammar</p>
+
+    <select id="spokenLang">
+      <option value="ta" selected>Speaking: Tamil (தமிழ்)</option>
+      <option value="auto">Speaking: Auto-Detect Any Language</option>
+      <option value="hi">Speaking: Hindi (हिन्दी)</option>
+      <option value="te">Speaking: Telugu (తెలుగు)</option>
+      <option value="ml">Speaking: Malayalam (മലയാളം)</option>
+      <option value="kn">Speaking: Kannada (ಕನ್ನಡ)</option>
+      <option value="en">Speaking: English</option>
+    </select>
 
     <button id="micBtn" class="mic-btn">Tap to<br>Speak</button>
     <div id="status" class="status">Ready</div>
 
-    <!-- Box 1: Spoken / Raw Text -->
-    <div class="section-label">1. Spoken Text (Editable):</div>
-    <textarea id="spokenBox" placeholder="Your spoken words will appear here first..."></textarea>
+    <!-- Box 1: Spoken / Native Text -->
+    <div class="section-label">1. Spoken Text (Native Language):</div>
+    <textarea id="spokenBox" placeholder="Your spoken words will appear here in native script..."></textarea>
 
     <!-- Convert Button -->
     <button class="btn btn-convert" onclick="convertToProperEnglish()">Convert to Proper English ↓</button>
@@ -133,6 +152,7 @@
     const statusEl = document.getElementById("status");
     const spokenBox = document.getElementById("spokenBox");
     const outputBox = document.getElementById("outputBox");
+    const spokenLangEl = document.getElementById("spokenLang");
 
     micBtn.onclick = async () => {
       if (!isRecording) {
@@ -154,6 +174,7 @@
             const audioBlob = new Blob(audioChunks, { type: "audio/webm" });
             const formData = new FormData();
             formData.append("audio", audioBlob, "recording.webm");
+            formData.append("language", spokenLangEl.value);
 
             try {
               const res = await fetch("/api/translate-voice", {
